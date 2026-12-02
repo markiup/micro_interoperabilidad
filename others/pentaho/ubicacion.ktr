@@ -437,16 +437,61 @@
   <order>
     <hop>
       <from>sc_renagro_mag-ubicacion</from>
+      <to>Get system info</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Get system info</from>
+      <to>Database lookup</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Database lookup</from>
+      <to>Filter rows</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Filter rows</from>
       <to>Table output</to>
       <enabled>Y</enabled>
     </hop>
     <hop>
+      <from>Database lookup 2</from>
+      <to>Filter rows 2</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Get system info 2</from>
+      <to>Database lookup 2</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Database lookup 3</from>
+      <to>Filter rows 3</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Get system info 3</from>
+      <to>Database lookup 3</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
       <from>sc_infocampo-ubicacion</from>
-      <to>Table output 2</to>
+      <to>Get system info 2</to>
       <enabled>Y</enabled>
     </hop>
     <hop>
       <from>sc_afc-ubicacion</from>
+      <to>Get system info 3</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Filter rows 2</from>
+      <to>Table output 2</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Filter rows 3</from>
       <to>Table output 3</to>
       <enabled>Y</enabled>
     </hop>
@@ -462,7 +507,7 @@
       <method>none</method>
       <schema_name/>
     </partitioning>
-    <connection/>
+    <connection>sc_interoperabilidad_dev-root</connection>
     <schema>sc_interoperabilidad</schema>
     <table>ubicaciones</table>
     <commit>1000</commit>
@@ -480,6 +525,10 @@
     <return_keys>N</return_keys>
     <return_field/>
     <fields>
+      <field>
+        <column_name>ubi_numero_cedula</column_name>
+        <stream_name>ubi_numero_cedula</stream_name>
+      </field>
       <field>
         <column_name>ubi_bol_id</column_name>
         <stream_name>ubi_bol_id</stream_name>
@@ -517,8 +566,8 @@
         <stream_name>ubi_fuente</stream_name>
       </field>
       <field>
-        <column_name>ubi_numero_cedula</column_name>
-        <stream_name>per_numero_cedula</stream_name>
+        <column_name>ubi_reg_fecha</column_name>
+        <stream_name>reg_fecha</stream_name>
       </field>
     </fields>
     <attributes/>
@@ -530,7 +579,7 @@
       </output>
     </remotesteps>
     <GUI>
-      <xloc>480</xloc>
+      <xloc>752</xloc>
       <yloc>48</yloc>
       <draw>Y</draw>
     </GUI>
@@ -546,7 +595,7 @@
       <method>none</method>
       <schema_name/>
     </partitioning>
-    <connection/>
+    <connection>sc_interoperabilidad_dev-root</connection>
     <schema>sc_interoperabilidad</schema>
     <table>ubicaciones</table>
     <commit>1000</commit>
@@ -602,7 +651,11 @@
       </field>
       <field>
         <column_name>ubi_numero_cedula</column_name>
-        <stream_name>per_numero_cedula</stream_name>
+        <stream_name>ubi_numero_cedula</stream_name>
+      </field>
+      <field>
+        <column_name>ubi_reg_fecha</column_name>
+        <stream_name>reg_fecha</stream_name>
       </field>
     </fields>
     <attributes/>
@@ -614,8 +667,8 @@
       </output>
     </remotesteps>
     <GUI>
-      <xloc>464</xloc>
-      <yloc>160</yloc>
+      <xloc>816</xloc>
+      <yloc>176</yloc>
       <draw>Y</draw>
     </GUI>
   </step>
@@ -630,7 +683,7 @@
       <method>none</method>
       <schema_name/>
     </partitioning>
-    <connection/>
+    <connection>sc_interoperabilidad_dev-root</connection>
     <schema>sc_interoperabilidad</schema>
     <table>ubicaciones</table>
     <commit>1000</commit>
@@ -686,7 +739,11 @@
       </field>
       <field>
         <column_name>ubi_numero_cedula</column_name>
-        <stream_name>per_numero_cedula</stream_name>
+        <stream_name>ubi_numero_cedula</stream_name>
+      </field>
+      <field>
+        <column_name>ubi_reg_fecha</column_name>
+        <stream_name>reg_fecha</stream_name>
       </field>
     </fields>
     <attributes/>
@@ -698,8 +755,8 @@
       </output>
     </remotesteps>
     <GUI>
-      <xloc>480</xloc>
-      <yloc>272</yloc>
+      <xloc>832</xloc>
+      <yloc>288</yloc>
       <draw>Y</draw>
     </GUI>
   </step>
@@ -715,26 +772,36 @@
       <schema_name/>
     </partitioning>
     <connection>bdc2</connection>
-    <sql>SELECT DISTINCT ON (hau.per_identificacion, hau.id_inscripcion_afc)
-    hau.per_identificacion::varchar(20) AS per_numero_cedula,
-    hau.id_inscripcion_afc::int4 AS ubi_bol_id,
-    hau.bol_provincia::varchar(100) AS ubi_provincia_registro,
-    hau.bol_canton::varchar(100) AS ubi_canton_registro,
-    hau.bol_parroquia::varchar(100) AS ubi_parroquia_registro,
-    NULL::varchar(100) AS ubi_provincia_residencia,
-    NULL::varchar(100) AS ubi_canton_residencia,
-    NULL::varchar(100) AS ubi_parroquia_residencia,
-    CASE 
-        WHEN hau.bol_distancia_al_domicilio BETWEEN -99999999.99 AND 99999999.99 
-        THEN hau.bol_distancia_al_domicilio::numeric(10,2)
-    END AS ubi_distancia_domicilio,
-    'AFC'::varchar(30) AS ubi_fuente
-FROM sc_afc_productor_ubicacion.hom_afc_ubicacion_renagro hau
-ORDER BY 
+    <sql>select
+	distinct on
+	(
     hau.per_identificacion,
-    hau.id_inscripcion_afc,
-    hau.inpr_reg_fecha DESC NULLS LAST
-LIMIT 100</sql>
+	hau.id_inscripcion_afc
+)
+
+    coalesce(nullif(TRIM(hau.per_identificacion::varchar), ''), 'SIN REGISTRO')::varchar(20) as ubi_numero_cedula,
+	hau.id_inscripcion_afc::int4 as ubi_bol_id,
+	-- Ubicación de registro
+    coalesce(nullif(TRIM(hau.bol_provincia), ''), 'SIN REGISTRO')::varchar(100) as ubi_provincia_registro,
+	coalesce(nullif(TRIM(hau.bol_canton), ''), 'SIN REGISTRO')::varchar(100) as ubi_canton_registro,
+	coalesce(nullif(TRIM(hau.bol_parroquia), ''), 'SIN REGISTRO')::varchar(100) as ubi_parroquia_registro,
+	-- Ubicación de residencia (respaldo con ubicación de registro)
+    coalesce(nullif(TRIM(hau.bol_provincia), ''), 'SIN REGISTRO')::varchar(100) as ubi_provincia_residencia,
+	coalesce(nullif(TRIM(hau.bol_canton), ''), 'SIN REGISTRO')::varchar(100) as ubi_canton_residencia,
+	coalesce(nullif(TRIM(hau.bol_parroquia), ''), 'SIN REGISTRO')::varchar(100) as ubi_parroquia_residencia,
+	case
+		when hau.bol_distancia_al_domicilio between -99999999.99 and 99999999.99 
+        then hau.bol_distancia_al_domicilio::numeric(10, 2)
+		else 0
+	end as ubi_distancia_domicilio,
+	'AFC'::varchar(30) as ubi_fuente
+from
+	sc_afc_productor_ubicacion.hom_afc_ubicacion_renagro hau
+order by
+	hau.per_identificacion,
+	hau.id_inscripcion_afc,
+	hau.inpr_reg_fecha desc nulls last
+limit 10</sql>
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
@@ -745,11 +812,11 @@ LIMIT 100</sql>
       <value-meta>
         <type>String</type>
         <storagetype>normal</storagetype>
-        <name>per_numero_cedula</name>
+        <name>ubi_numero_cedula</name>
         <length>20</length>
         <precision>-1</precision>
         <origin>sc_afc-ubicacion</origin>
-        <comments>per_numero_cedula</comments>
+        <comments>ubi_numero_cedula</comments>
         <conversion_Mask/>
         <decimal_symbol>,</decimal_symbol>
         <grouping_symbol>.</grouping_symbol>
@@ -1001,28 +1068,35 @@ LIMIT 100</sql>
     <connection>bdc2</connection>
     <sql>select
 	distinct on
-	(hipu.per_identificacion,
-	hipu.id_predio_origen)
-    hipu.per_identificacion::varchar(20) as per_numero_cedula,
+	(
+    hipu.per_identificacion,
+	hipu.id_predio_origen
+)
+
+    coalesce(nullif(TRIM(hipu.per_identificacion::varchar), ''), 'SIN REGISTRO')::varchar(20) as ubi_numero_cedula,
 	hipu.id_predio_origen::int4 as ubi_bol_id,
-	hipu.bol_provincia::varchar(100) as ubi_provincia_registro,
-	hipu.bol_canton::varchar(100) as ubi_canton_registro,
-	hipu.bol_parroquia::varchar(100) as ubi_parroquia_registro,
-	null::varchar(100) as ubi_provincia_residencia,
-	null::varchar(100) as ubi_canton_residencia,
-	null::varchar(100) as ubi_parroquia_residencia,
-	null::numeric(10, 2) as ubi_distancia_domicilio,
+	-- Ubicación de registro
+    coalesce(nullif(TRIM(hipu.bol_provincia), ''), 'SIN REGISTRO')::varchar(100) as ubi_provincia_registro,
+	coalesce(nullif(TRIM(hipu.bol_canton), ''), 'SIN REGISTRO')::varchar(100) as ubi_canton_registro,
+	coalesce(nullif(TRIM(hipu.bol_parroquia), ''), 'SIN REGISTRO')::varchar(100) as ubi_parroquia_registro,
+	-- Ubicación de residencia (respaldo con ubicación de registro)
+    coalesce(nullif(TRIM(hipu.bol_provincia), ''), 'SIN REGISTRO')::varchar(100) as ubi_provincia_residencia,
+	coalesce(nullif(TRIM(hipu.bol_canton), ''), 'SIN REGISTRO')::varchar(100) as ubi_canton_residencia,
+	coalesce(nullif(TRIM(hipu.bol_parroquia), ''), 'SIN REGISTRO')::varchar(100) as ubi_parroquia_residencia,
+	0 as ubi_distancia_domicilio,
 	'INFOCAMPO'::varchar(30) as ubi_fuente
 from
 	sc_infocampo_predio.hom_infocampo_predio_ubicacion_renagro hipu
 where
-	(hipu.ter_eliminado is not true
-		or hipu.ter_eliminado is null)
+	(
+    hipu.ter_eliminado is not true
+		or hipu.ter_eliminado is null
+)
 order by
 	hipu.per_identificacion,
 	hipu.id_predio_origen,
 	hipu.ter_reg_fecha desc nulls last
-limit 100</sql>
+limit 10</sql>
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
@@ -1033,11 +1107,11 @@ limit 100</sql>
       <value-meta>
         <type>String</type>
         <storagetype>normal</storagetype>
-        <name>per_numero_cedula</name>
+        <name>ubi_numero_cedula</name>
         <length>20</length>
         <precision>-1</precision>
         <origin>sc_infocampo-ubicacion</origin>
-        <comments>per_numero_cedula</comments>
+        <comments>ubi_numero_cedula</comments>
         <conversion_Mask/>
         <decimal_symbol>,</decimal_symbol>
         <grouping_symbol>.</grouping_symbol>
@@ -1215,14 +1289,14 @@ limit 100</sql>
         <lenient_string_to_number>N</lenient_string_to_number>
       </value-meta>
       <value-meta>
-        <type>Number</type>
+        <type>Integer</type>
         <storagetype>normal</storagetype>
         <name>ubi_distancia_domicilio</name>
-        <length>10</length>
-        <precision>2</precision>
+        <length>9</length>
+        <precision>0</precision>
         <origin>sc_infocampo-ubicacion</origin>
         <comments>ubi_distancia_domicilio</comments>
-        <conversion_Mask>####0.0#########;-####0.0#########</conversion_Mask>
+        <conversion_Mask>####0;-####0</conversion_Mask>
         <decimal_symbol>,</decimal_symbol>
         <grouping_symbol>.</grouping_symbol>
         <currency_symbol/>
@@ -1287,41 +1361,94 @@ limit 100</sql>
       <schema_name/>
     </partitioning>
     <connection>bdc2</connection>
-    <sql>SELECT DISTINCT ON (p.per_identificacion, b.bol_id)
-    p.per_identificacion::varchar(20) AS per_numero_cedula,
-    b.bol_id::int4 AS ubi_bol_id,
-    COALESCE(prov_reg.cat_descripcion, b.bol_provincia)::varchar(100) AS ubi_provincia_registro,
-    COALESCE(cant_reg.cat_descripcion, b.bol_canton)::varchar(100) AS ubi_canton_registro,
-    COALESCE(parr_reg.cat_descripcion, b.bol_parroquia)::varchar(100) AS ubi_parroquia_registro,
-    COALESCE(prov_viv.cat_descripcion, b.bol_provincia_vive)::varchar(100) AS ubi_provincia_residencia,
-    COALESCE(cant_viv.cat_descripcion, b.bol_canton_vive)::varchar(100) AS ubi_canton_residencia,
-    COALESCE(parr_viv.cat_descripcion, b.bol_parroquia_vive)::varchar(100) AS ubi_parroquia_residencia,
-    CASE 
-        WHEN b.bol_distancia_al_domicilio BETWEEN -99999999.99 AND 99999999.99 
-        THEN b.bol_distancia_al_domicilio::numeric(10,2)
-    END AS ubi_distancia_domicilio,
-    'RENAGRO'::varchar(30) AS ubi_fuente
-FROM sc_renagro_mag.personas p
-INNER JOIN sc_renagro_mag.boletas b 
-    ON p.per_id = b.per_id
-LEFT JOIN sc_renagro_mag.catalogo prov_reg 
-    ON prov_reg.cat_grupo = 'PROV' AND prov_reg.cat_codigo = TRIM(b.bol_provincia)
-LEFT JOIN sc_renagro_mag.catalogo cant_reg 
-    ON cant_reg.cat_grupo = 'CANT' AND cant_reg.cat_codigo = TRIM(b.bol_canton)
-LEFT JOIN sc_renagro_mag.catalogo parr_reg 
-    ON parr_reg.cat_grupo = 'PARR' AND parr_reg.cat_codigo = TRIM(b.bol_parroquia)
-LEFT JOIN sc_renagro_mag.catalogo prov_viv 
-    ON prov_viv.cat_grupo = 'PROV' AND prov_viv.cat_codigo = TRIM(b.bol_provincia_vive)
-LEFT JOIN sc_renagro_mag.catalogo cant_viv 
-    ON cant_viv.cat_grupo = 'CANT' AND cant_viv.cat_codigo = TRIM(b.bol_canton_vive)
-LEFT JOIN sc_renagro_mag.catalogo parr_viv 
-    ON parr_viv.cat_grupo = 'PARR' AND parr_viv.cat_codigo = TRIM(b.bol_parroquia_vive)
-WHERE (b.bol_eliminado IS NOT TRUE OR b.bol_eliminado IS NULL)
-ORDER BY 
-    p.per_identificacion, 
-    b.bol_id,
-    p.per_reg_fecha DESC NULLS LAST
-LIMIT 100</sql>
+    <sql>select
+	distinct on
+	(p.per_identificacion,
+	b.bol_id)
+
+    coalesce(nullif(TRIM(p.per_identificacion::varchar), ''), 'SIN REGISTRO')::varchar(20) as ubi_numero_cedula,
+	b.bol_id::int4 as ubi_bol_id,
+	-- Ubicación de registro
+    coalesce(
+        nullif(TRIM(prov_reg.cat_descripcion), ''),
+        nullif(TRIM(b.bol_provincia), ''),
+        'SIN REGISTRO'
+    )::varchar(100) as ubi_provincia_registro,
+	coalesce(
+        nullif(TRIM(cant_reg.cat_descripcion), ''),
+        nullif(TRIM(b.bol_canton), ''),
+        'SIN REGISTRO'
+    )::varchar(100) as ubi_canton_registro,
+	coalesce(
+        nullif(TRIM(parr_reg.cat_descripcion), ''),
+        nullif(TRIM(b.bol_parroquia), ''),
+        'SIN REGISTRO'
+    )::varchar(100) as ubi_parroquia_registro,
+	-- Ubicación de residencia (prioriza residencia y usa registro como respaldo)
+    coalesce(
+        nullif(TRIM(prov_viv.cat_descripcion), ''),
+        nullif(TRIM(prov_reg.cat_descripcion), ''),
+        nullif(TRIM(b.bol_provincia_vive), ''),
+        nullif(TRIM(b.bol_provincia), ''),
+        'SIN REGISTRO'
+    )::varchar(100) as ubi_provincia_residencia,
+	coalesce(
+        nullif(TRIM(cant_viv.cat_descripcion), ''),
+        nullif(TRIM(cant_reg.cat_descripcion), ''),
+        nullif(TRIM(b.bol_canton_vive), ''),
+        nullif(TRIM(b.bol_canton), ''),
+        'SIN REGISTRO'
+    )::varchar(100) as ubi_canton_residencia,
+	coalesce(
+        nullif(TRIM(parr_viv.cat_descripcion), ''),
+        nullif(TRIM(parr_reg.cat_descripcion), ''),
+        nullif(TRIM(b.bol_parroquia_vive), ''),
+        nullif(TRIM(b.bol_parroquia), ''),
+        'SIN REGISTRO'
+    )::varchar(100) as ubi_parroquia_residencia,
+	case
+		when b.bol_distancia_al_domicilio between -99999999.99 and 99999999.99 
+        then b.bol_distancia_al_domicilio::numeric(10, 2)
+		else 0
+	end as ubi_distancia_domicilio,
+	'RENAGRO'::varchar(30) as ubi_fuente
+from
+	sc_renagro_mag.personas p
+inner join sc_renagro_mag.boletas b 
+    on
+	p.per_id = b.per_id
+left join sc_renagro_mag.catalogo prov_reg 
+    on
+	prov_reg.cat_grupo = 'PROV'
+	and prov_reg.cat_codigo = TRIM(b.bol_provincia)
+left join sc_renagro_mag.catalogo cant_reg 
+    on
+	cant_reg.cat_grupo = 'CANT'
+	and cant_reg.cat_codigo = TRIM(b.bol_canton)
+left join sc_renagro_mag.catalogo parr_reg 
+    on
+	parr_reg.cat_grupo = 'PARR'
+	and parr_reg.cat_codigo = TRIM(b.bol_parroquia)
+left join sc_renagro_mag.catalogo prov_viv 
+    on
+	prov_viv.cat_grupo = 'PROV'
+	and prov_viv.cat_codigo = TRIM(b.bol_provincia_vive)
+left join sc_renagro_mag.catalogo cant_viv 
+    on
+	cant_viv.cat_grupo = 'CANT'
+	and cant_viv.cat_codigo = TRIM(b.bol_canton_vive)
+left join sc_renagro_mag.catalogo parr_viv 
+    on
+	parr_viv.cat_grupo = 'PARR'
+	and parr_viv.cat_codigo = TRIM(b.bol_parroquia_vive)
+where
+	(b.bol_eliminado is not true
+		or b.bol_eliminado is null)
+order by
+	p.per_identificacion,
+	b.bol_id,
+	p.per_reg_fecha desc nulls last
+limit 10</sql>
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
@@ -1332,11 +1459,11 @@ LIMIT 100</sql>
       <value-meta>
         <type>String</type>
         <storagetype>normal</storagetype>
-        <name>per_numero_cedula</name>
+        <name>ubi_numero_cedula</name>
         <length>20</length>
         <precision>-1</precision>
         <origin>sc_renagro_mag-ubicacion</origin>
-        <comments>per_numero_cedula</comments>
+        <comments>ubi_numero_cedula</comments>
         <conversion_Mask/>
         <decimal_symbol>,</decimal_symbol>
         <grouping_symbol>.</grouping_symbol>
@@ -1571,6 +1698,492 @@ LIMIT 100</sql>
     <GUI>
       <xloc>160</xloc>
       <yloc>48</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Database lookup</name>
+    <type>DBLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>sc_interoperabilidad_dev-root</connection>
+    <cache>N</cache>
+    <cache_load_all>N</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>sc_interoperabilidad</schema>
+      <table>ubicaciones</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+      <key>
+        <name>ubi_provincia_registro</name>
+        <field>ubi_provincia_registro</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_canton_registro</name>
+        <field>ubi_canton_registro</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_parroquia_registro</name>
+        <field>ubi_parroquia_registro</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_provincia_residencia</name>
+        <field>ubi_provincia_residencia</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_canton_residencia</name>
+        <field>ubi_canton_residencia</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_parroquia_residencia</name>
+        <field>ubi_parroquia_residencia</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_distancia_domicilio</name>
+        <field>ubi_distancia_domicilio</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_fuente</name>
+        <field>ubi_fuente</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_numero_cedula</name>
+        <field>ubi_numero_cedula</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>ubi_id</name>
+        <rename>ubi_id</rename>
+        <default/>
+        <type>None</type>
+      </value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>464</xloc>
+      <yloc>48</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Get system info</name>
+    <type>SystemInfo</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <name>reg_fecha</name>
+        <type>system date (fixed)</type>
+      </field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>320</xloc>
+      <yloc>48</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Filter rows</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <send_true_to>Table output</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>ubi_id</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>592</xloc>
+      <yloc>48</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Database lookup 2</name>
+    <type>DBLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>sc_interoperabilidad_dev-root</connection>
+    <cache>N</cache>
+    <cache_load_all>N</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>sc_interoperabilidad</schema>
+      <table>ubicaciones</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+      <key>
+        <name>ubi_provincia_registro</name>
+        <field>ubi_provincia_registro</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_canton_registro</name>
+        <field>ubi_canton_registro</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_parroquia_registro</name>
+        <field>ubi_parroquia_registro</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_provincia_residencia</name>
+        <field>ubi_provincia_residencia</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_canton_residencia</name>
+        <field>ubi_canton_residencia</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_parroquia_residencia</name>
+        <field>ubi_parroquia_residencia</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_distancia_domicilio</name>
+        <field>ubi_distancia_domicilio</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_fuente</name>
+        <field>ubi_fuente</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_numero_cedula</name>
+        <field>ubi_numero_cedula</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>ubi_id</name>
+        <rename>ubi_id</rename>
+        <default/>
+        <type>None</type>
+      </value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>464</xloc>
+      <yloc>160</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Get system info 2</name>
+    <type>SystemInfo</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <name>reg_fecha</name>
+        <type>system date (fixed)</type>
+      </field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>320</xloc>
+      <yloc>160</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Filter rows 2</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <send_true_to>Table output 2</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>ubi_id</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>592</xloc>
+      <yloc>160</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Database lookup 3</name>
+    <type>DBLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>sc_interoperabilidad_dev-root</connection>
+    <cache>N</cache>
+    <cache_load_all>N</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>sc_interoperabilidad</schema>
+      <table>ubicaciones</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+      <key>
+        <name>ubi_provincia_registro</name>
+        <field>ubi_provincia_registro</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_canton_registro</name>
+        <field>ubi_canton_registro</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_parroquia_registro</name>
+        <field>ubi_parroquia_registro</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_provincia_residencia</name>
+        <field>ubi_provincia_residencia</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_canton_residencia</name>
+        <field>ubi_canton_residencia</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_parroquia_residencia</name>
+        <field>ubi_parroquia_residencia</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_distancia_domicilio</name>
+        <field>ubi_distancia_domicilio</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_fuente</name>
+        <field>ubi_fuente</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>ubi_numero_cedula</name>
+        <field>ubi_numero_cedula</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>ubi_id</name>
+        <rename>ubi_id</rename>
+        <default/>
+        <type>None</type>
+      </value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>464</xloc>
+      <yloc>272</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Get system info 3</name>
+    <type>SystemInfo</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <name>reg_fecha</name>
+        <type>system date (fixed)</type>
+      </field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>320</xloc>
+      <yloc>272</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Filter rows 3</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <send_true_to>Table output 3</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>ubi_id</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>592</xloc>
+      <yloc>272</yloc>
       <draw>Y</draw>
     </GUI>
   </step>

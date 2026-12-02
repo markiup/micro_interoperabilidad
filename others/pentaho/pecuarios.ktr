@@ -437,20 +437,131 @@
   <order>
     <hop>
       <from>sc_renagro_mag-pecuarias</from>
+      <to>Get system info</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Filter rows</from>
       <to>Table output</to>
       <enabled>Y</enabled>
     </hop>
     <hop>
+      <from>Get system info</from>
+      <to>Database lookup</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Database lookup</from>
+      <to>Filter rows</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Get system info 2</from>
+      <to>Database lookup 2</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Database lookup 2</from>
+      <to>Filter rows 2</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Get system info 3</from>
+      <to>Database lookup 3</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Database lookup 3</from>
+      <to>Filter rows 3</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
       <from>infocampo-pecuarios</from>
-      <to>Table output 2</to>
+      <to>Get system info 2</to>
       <enabled>Y</enabled>
     </hop>
     <hop>
       <from>afc - pecuarios</from>
+      <to>Get system info 3</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Filter rows 2</from>
+      <to>Table output 2</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Filter rows 3</from>
       <to>Table output 2 2</to>
       <enabled>Y</enabled>
     </hop>
   </order>
+  <step>
+    <name>Filter rows</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <send_true_to>Table output</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>pec_id</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>656</xloc>
+      <yloc>48</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Get system info</name>
+    <type>SystemInfo</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <name>reg_fecha</name>
+        <type>system date (fixed)</type>
+      </field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>336</xloc>
+      <yloc>48</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
   <step>
     <name>Table output</name>
     <type>TableOutput</type>
@@ -504,6 +615,10 @@
         <column_name>pec_fuente</column_name>
         <stream_name>pec_fuente</stream_name>
       </field>
+      <field>
+        <column_name>pec_reg_fecha</column_name>
+        <stream_name>reg_fecha</stream_name>
+      </field>
     </fields>
     <attributes/>
     <cluster_schema/>
@@ -514,7 +629,7 @@
       </output>
     </remotesteps>
     <GUI>
-      <xloc>368</xloc>
+      <xloc>848</xloc>
       <yloc>48</yloc>
       <draw>Y</draw>
     </GUI>
@@ -572,6 +687,10 @@
         <column_name>pec_fuente</column_name>
         <stream_name>pec_fuente</stream_name>
       </field>
+      <field>
+        <column_name>pec_reg_fecha</column_name>
+        <stream_name>reg_fecha</stream_name>
+      </field>
     </fields>
     <attributes/>
     <cluster_schema/>
@@ -582,7 +701,7 @@
       </output>
     </remotesteps>
     <GUI>
-      <xloc>384</xloc>
+      <xloc>848</xloc>
       <yloc>144</yloc>
       <draw>Y</draw>
     </GUI>
@@ -640,6 +759,10 @@
         <column_name>pec_fuente</column_name>
         <stream_name>pec_fuente</stream_name>
       </field>
+      <field>
+        <column_name>pec_reg_fecha</column_name>
+        <stream_name>reg_fecha</stream_name>
+      </field>
     </fields>
     <attributes/>
     <cluster_schema/>
@@ -650,8 +773,8 @@
       </output>
     </remotesteps>
     <GUI>
-      <xloc>368</xloc>
-      <yloc>272</yloc>
+      <xloc>832</xloc>
+      <yloc>256</yloc>
       <draw>Y</draw>
     </GUI>
   </step>
@@ -668,23 +791,26 @@
     </partitioning>
     <connection>bdc2</connection>
     <sql>select
-	hcp.per_identificacion,
+	coalesce(
+        nullif(TRIM(hcp.per_identificacion::varchar), ''),
+        'SIN REGISTRO'
+    ) as pec_numero_cedula,
 	false as pec_bovinos,
 	false as pec_porcinos,
 	false as pec_aves,
 	case
-		when count(hcp.*) > 0 then true
+		when COUNT(hcp.*) > 0 then true
 		else false
 	end as pec_otras_especies,
 	'AFC' as pec_fuente
 from
-	sc_afc_productor_contacto.hom_afc_productor_contacto_renagro hac,
-	sc_afc_productor_pecuario.hom_afc_pecuario_renagro hcp
-where
+	sc_afc_productor_contacto.hom_afc_productor_contacto_renagro hac
+inner join sc_afc_productor_pecuario.hom_afc_pecuario_renagro hcp
+    on
 	hcp.per_identificacion = hac.per_identificacion
 group by
 	hcp.per_identificacion
-limit 100</sql>
+limit 100;</sql>
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
@@ -695,11 +821,11 @@ limit 100</sql>
       <value-meta>
         <type>String</type>
         <storagetype>normal</storagetype>
-        <name>per_identificacion</name>
+        <name>pec_numero_cedula</name>
         <length>2147483647</length>
         <precision>-1</precision>
         <origin>afc - pecuarios</origin>
-        <comments>per_identificacion</comments>
+        <comments>pec_numero_cedula</comments>
         <conversion_Mask/>
         <decimal_symbol>,</decimal_symbol>
         <grouping_symbol>.</grouping_symbol>
@@ -840,8 +966,8 @@ limit 100</sql>
       </output>
     </remotesteps>
     <GUI>
-      <xloc>112</xloc>
-      <yloc>272</yloc>
+      <xloc>144</xloc>
+      <yloc>256</yloc>
       <draw>Y</draw>
     </GUI>
   </step>
@@ -858,24 +984,30 @@ limit 100</sql>
     </partitioning>
     <connection>bdc2</connection>
     <sql>select
-	h.per_identificacion as pec_numero_cedula,
+	coalesce(
+        nullif(TRIM(h.per_identificacion::varchar), ''),
+        'SIN REGISTRO'
+    ) as pec_numero_cedula,
 	case
-		when upper(hipr.tipo_pecuario_origen) like '%BOVINO%' then true
+		when UPPER(coalesce(hipr.tipo_pecuario_origen, '')) like '%BOVINO%'
+        then true
 		else false
 	end as pec_bovinos,
 	case
-		when upper(hipr.tipo_pecuario_origen) like '%PORCINO%' then true
+		when UPPER(coalesce(hipr.tipo_pecuario_origen, '')) like '%PORCINO%'
+        then true
 		else false
 	end as pec_porcinos,
 	case
-		when upper(hipr.tipo_pecuario_origen) like '%AV%' then true
+		when UPPER(coalesce(hipr.tipo_pecuario_origen, '')) like '%AV%'
+        then true
 		else false
 	end as pec_aves,
 	case
-		when UPPER(hipr.tipo_pecuario_origen) not like '%BOVINO%'
-		and UPPER(hipr.tipo_pecuario_origen) not like '%PORCINO%'
-		and UPPER(hipr.tipo_pecuario_origen) not like '%AV%'
-    then true
+		when UPPER(coalesce(hipr.tipo_pecuario_origen, '')) not like '%BOVINO%'
+		and UPPER(coalesce(hipr.tipo_pecuario_origen, '')) not like '%PORCINO%'
+		and UPPER(coalesce(hipr.tipo_pecuario_origen, '')) not like '%AV%'
+        then true
 		else false
 	end as pec_otras_especies,
 	'INFOCAMPO' as pec_fuente
@@ -884,7 +1016,7 @@ from
 left join sc_infocampo_pecuario.hom_infocampo_pecuario_renagro hipr
     on
 	hipr.per_identificacion = h.per_identificacion
-limit 100</sql>
+limit 10</sql>
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
@@ -1040,7 +1172,7 @@ limit 100</sql>
       </output>
     </remotesteps>
     <GUI>
-      <xloc>128</xloc>
+      <xloc>160</xloc>
       <yloc>144</yloc>
       <draw>Y</draw>
     </GUI>
@@ -1058,7 +1190,10 @@ limit 100</sql>
     </partitioning>
     <connection>bdc2</connection>
     <sql>select
-	p.per_identificacion as pec_numero_cedula,
+	coalesce(
+        nullif(TRIM(p.per_identificacion::varchar), ''),
+        'SIN REGISTRO'
+    ) as pec_numero_cedula,
 	case
 		when exists (
 		select
@@ -1069,7 +1204,7 @@ limit 100</sql>
 			bov.bov_id = b.bov_id
 			and (bov.bov_eliminado is not true
 				or bov.bov_eliminado is null)
-          ) then true
+        ) then true
 		else false
 	end as pec_bovinos,
 	case
@@ -1082,10 +1217,9 @@ limit 100</sql>
 			por.por_id = b.por_id
 			and (por.por_eliminado is not true
 				or por.por_eliminado is null)
-          ) then true
+        ) then true
 		else false
 	end as pec_porcinos,
-	
 	case
 		when exists (
 		select
@@ -1096,10 +1230,9 @@ limit 100</sql>
 			pol.pol_id = b.pol_id
 			and (pol.pol_eliminado is not true
 				or pol.pol_eliminado is null)
-          ) then true
+        ) then true
 		else false
 	end as pec_aves,
-	
 	case
 		when exists (
 		select
@@ -1110,22 +1243,25 @@ limit 100</sql>
 			peot.peot_id = b.peot_id
 			and (peot.peot_eliminado is not true
 				or peot.peot_eliminado is null)
-          ) then true
+        ) then true
 		else false
 	end as pec_otras_especies,
 	'RENAGRO' as pec_fuente
 from
 	sc_renagro_mag.personas p
-inner join sc_renagro_mag.boletas b on
+inner join sc_renagro_mag.boletas b
+    on
 	b.per_id = p.per_id
-	--where
-	--trim(p.per_identificacion) = trim($1)
 group by
 	p.per_identificacion,
 	b.bol_id,
 	b.bol_is_pert_asociacion_coop,
-	b.bol_is_acc_riego
-limit 100</sql>
+	b.bol_is_acc_riego,
+	b.bov_id,
+	b.por_id,
+	b.pol_id,
+	b.peot_id
+limit 10</sql>
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
@@ -1137,7 +1273,7 @@ limit 100</sql>
         <type>String</type>
         <storagetype>normal</storagetype>
         <name>pec_numero_cedula</name>
-        <length>255</length>
+        <length>2147483647</length>
         <precision>-1</precision>
         <origin>sc_renagro_mag-pecuarias</origin>
         <comments>pec_numero_cedula</comments>
@@ -1283,6 +1419,372 @@ limit 100</sql>
     <GUI>
       <xloc>160</xloc>
       <yloc>48</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Database lookup</name>
+    <type>DBLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>sc_interoperabilidad_dev-root</connection>
+    <cache>N</cache>
+    <cache_load_all>N</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>sc_interoperabilidad</schema>
+      <table>pecuarias</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+      <key>
+        <name>pec_bovinos</name>
+        <field>pec_bovinos</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_porcinos</name>
+        <field>pec_porcinos</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_aves</name>
+        <field>pec_aves</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_otras_especies</name>
+        <field>pec_otras_especies</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_fuente</name>
+        <field>pec_fuente</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_numero_cedula</name>
+        <field>pec_numero_cedula</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>pec_id</name>
+        <rename>pec_id</rename>
+        <default/>
+        <type>None</type>
+      </value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>496</xloc>
+      <yloc>48</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Filter rows 2</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <send_true_to>Table output 2</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>pec_id</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>656</xloc>
+      <yloc>144</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Get system info 2</name>
+    <type>SystemInfo</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <name>reg_fecha</name>
+        <type>system date (fixed)</type>
+      </field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>336</xloc>
+      <yloc>144</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Database lookup 2</name>
+    <type>DBLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>sc_interoperabilidad_dev-root</connection>
+    <cache>N</cache>
+    <cache_load_all>N</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>sc_interoperabilidad</schema>
+      <table>pecuarias</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+      <key>
+        <name>pec_bovinos</name>
+        <field>pec_bovinos</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_porcinos</name>
+        <field>pec_porcinos</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_aves</name>
+        <field>pec_aves</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_otras_especies</name>
+        <field>pec_otras_especies</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_fuente</name>
+        <field>pec_fuente</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_numero_cedula</name>
+        <field>pec_numero_cedula</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>pec_id</name>
+        <rename>pec_id</rename>
+        <default/>
+        <type>None</type>
+      </value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>496</xloc>
+      <yloc>144</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Filter rows 3</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <send_true_to>Table output 2 2</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>pec_id</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>656</xloc>
+      <yloc>256</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Get system info 3</name>
+    <type>SystemInfo</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <name>reg_fecha</name>
+        <type>system date (fixed)</type>
+      </field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>336</xloc>
+      <yloc>256</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Database lookup 3</name>
+    <type>DBLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>sc_interoperabilidad_dev-root</connection>
+    <cache>N</cache>
+    <cache_load_all>N</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>sc_interoperabilidad</schema>
+      <table>pecuarias</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+      <key>
+        <name>pec_bovinos</name>
+        <field>pec_bovinos</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_porcinos</name>
+        <field>pec_porcinos</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_aves</name>
+        <field>pec_aves</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_otras_especies</name>
+        <field>pec_otras_especies</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_fuente</name>
+        <field>pec_fuente</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>pec_numero_cedula</name>
+        <field>pec_numero_cedula</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>pec_id</name>
+        <rename>pec_id</rename>
+        <default/>
+        <type>None</type>
+      </value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>496</xloc>
+      <yloc>256</yloc>
       <draw>Y</draw>
     </GUI>
   </step>

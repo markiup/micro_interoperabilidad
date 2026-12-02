@@ -437,17 +437,62 @@
   <order>
     <hop>
       <from>sc_renagro_mag - cultivos</from>
+      <to>Get system info</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Get system info</from>
+      <to>Database lookup</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Database lookup</from>
+      <to>Filter rows</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Filter rows</from>
       <to>Table output</to>
       <enabled>Y</enabled>
     </hop>
     <hop>
-      <from>afc - cultivos</from>
+      <from>Get system info 2</from>
+      <to>Database lookup 2</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Database lookup 2</from>
+      <to>Filter rows 2</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Get system info 3</from>
+      <to>Database lookup 3</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Database lookup 3</from>
+      <to>Filter rows 3</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Filter rows 2</from>
       <to>Table output 2</to>
       <enabled>Y</enabled>
     </hop>
     <hop>
-      <from>infocampo - cultivos </from>
+      <from>Filter rows 3</from>
       <to>Table output 2 2</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>afc - cultivos</from>
+      <to>Get system info 2</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>infocampo - cultivos </from>
+      <to>Get system info 3</to>
       <enabled>Y</enabled>
     </hop>
   </order>
@@ -540,6 +585,10 @@
         <column_name>cul_fuente</column_name>
         <stream_name>cul_fuente</stream_name>
       </field>
+      <field>
+        <column_name>cul_reg_fecha</column_name>
+        <stream_name>reg_fecha</stream_name>
+      </field>
     </fields>
     <attributes/>
     <cluster_schema/>
@@ -550,8 +599,8 @@
       </output>
     </remotesteps>
     <GUI>
-      <xloc>432</xloc>
-      <yloc>96</yloc>
+      <xloc>800</xloc>
+      <yloc>80</yloc>
       <draw>Y</draw>
     </GUI>
   </step>
@@ -628,6 +677,10 @@
         <column_name>cul_fuente</column_name>
         <stream_name>cul_fuente</stream_name>
       </field>
+      <field>
+        <column_name>cul_reg_fecha</column_name>
+        <stream_name>reg_fecha</stream_name>
+      </field>
     </fields>
     <attributes/>
     <cluster_schema/>
@@ -638,8 +691,8 @@
       </output>
     </remotesteps>
     <GUI>
-      <xloc>416</xloc>
-      <yloc>192</yloc>
+      <xloc>784</xloc>
+      <yloc>176</yloc>
       <draw>Y</draw>
     </GUI>
   </step>
@@ -716,6 +769,26 @@
         <column_name>cul_fuente</column_name>
         <stream_name>cul_fuente</stream_name>
       </field>
+      <field>
+        <column_name>cul_reg_fecha</column_name>
+        <stream_name>reg_fecha</stream_name>
+      </field>
+      <field>
+        <column_name>cul_riego</column_name>
+        <stream_name>cul_riego</stream_name>
+      </field>
+      <field>
+        <column_name>cul_rie_acceso</column_name>
+        <stream_name>cul_rie_acceso</stream_name>
+      </field>
+      <field>
+        <column_name>cul_rie_fuente_agua</column_name>
+        <stream_name>cul_rie_fuente_agua</stream_name>
+      </field>
+      <field>
+        <column_name>cul_rie_sistema</column_name>
+        <stream_name>cul_rie_sistema</stream_name>
+      </field>
     </fields>
     <attributes/>
     <cluster_schema/>
@@ -726,8 +799,8 @@
       </output>
     </remotesteps>
     <GUI>
-      <xloc>400</xloc>
-      <yloc>320</yloc>
+      <xloc>768</xloc>
+      <yloc>304</yloc>
       <draw>Y</draw>
     </GUI>
   </step>
@@ -744,23 +817,32 @@
     </partitioning>
     <connection>bdc2</connection>
     <sql>select
-	hca.per_identificacion as cul_numero_cedula,
-	hca.cul_nombre_cultivo as cul_nombre,
-	hca.cul_superficie_plantada as cul_superficie,
-	hca.cul_superficie_plantada_unidad as cul_unidad,
-	null as cul_asociacion,
-	null as cul_forma,
-	null as cul_ferti_orga,
-	null as cul_ferti_quim,
-	null as cul_plag_orga,
-	null as cul_plag_quim,
+	coalesce(
+        nullif(TRIM(hca.per_identificacion::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_numero_cedula,
+	coalesce(
+        nullif(TRIM(hca.cul_nombre_cultivo::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_nombre,
+	coalesce(hca.cul_superficie_plantada, 0) as cul_superficie,
+	coalesce(
+        nullif(TRIM(hca.cul_superficie_plantada_unidad::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_unidad,
+	'SIN REGISTRO' as cul_asociacion,
+	'SIN REGISTRO' as cul_forma,
+	false as cul_ferti_orga,
+	false as cul_ferti_quim,
+	false as cul_plag_orga,
+	false as cul_plag_quim,
 	'OTRO' as cul_riego,
 	false as cul_rie_acceso,
-	null as cul_rie_fuente_agua,
-	null as cul_rie_sistema,
+	'SIN REGISTRO' as cul_rie_fuente_agua,
+	'SIN REGISTRO' as cul_rie_sistema,
 	'AFC' as cul_fuente
 from
-	sc_afc_productor_agricola.hom_afc_agricola_renagro hca</sql>
+	sc_afc_productor_agricola.hom_afc_agricola_renagro hca;</sql>
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
@@ -907,10 +989,10 @@ from
         <lenient_string_to_number>N</lenient_string_to_number>
       </value-meta>
       <value-meta>
-        <type>String</type>
+        <type>Boolean</type>
         <storagetype>normal</storagetype>
         <name>cul_ferti_orga</name>
-        <length>2147483647</length>
+        <length>-1</length>
         <precision>-1</precision>
         <origin>afc - cultivos</origin>
         <comments>cul_ferti_orga</comments>
@@ -930,10 +1012,10 @@ from
         <lenient_string_to_number>N</lenient_string_to_number>
       </value-meta>
       <value-meta>
-        <type>String</type>
+        <type>Boolean</type>
         <storagetype>normal</storagetype>
         <name>cul_ferti_quim</name>
-        <length>2147483647</length>
+        <length>-1</length>
         <precision>-1</precision>
         <origin>afc - cultivos</origin>
         <comments>cul_ferti_quim</comments>
@@ -953,10 +1035,10 @@ from
         <lenient_string_to_number>N</lenient_string_to_number>
       </value-meta>
       <value-meta>
-        <type>String</type>
+        <type>Boolean</type>
         <storagetype>normal</storagetype>
         <name>cul_plag_orga</name>
-        <length>2147483647</length>
+        <length>-1</length>
         <precision>-1</precision>
         <origin>afc - cultivos</origin>
         <comments>cul_plag_orga</comments>
@@ -976,10 +1058,10 @@ from
         <lenient_string_to_number>N</lenient_string_to_number>
       </value-meta>
       <value-meta>
-        <type>String</type>
+        <type>Boolean</type>
         <storagetype>normal</storagetype>
         <name>cul_plag_quim</name>
-        <length>2147483647</length>
+        <length>-1</length>
         <precision>-1</precision>
         <origin>afc - cultivos</origin>
         <comments>cul_plag_quim</comments>
@@ -1141,27 +1223,39 @@ from
     </partitioning>
     <connection>bdc2</connection>
     <sql>select
-	h.per_identificacion as cul_numero_cedula,
-	hicr.cul_nombre_cultivo as cul_nombre,
-	hicr.cul_superficie_plantada as cul_superficie,
-	hicr.cul_superficie_plantada_unidad as cul_unidad,
-	hicr.cul_forma_cultivar as cul_asociacion,
-	null as cul_forma,
+	coalesce(
+        nullif(TRIM(h.per_identificacion::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_numero_cedula,
+	coalesce(
+        nullif(TRIM(hicr.cul_nombre_cultivo::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_nombre,
+	coalesce(hicr.cul_superficie_plantada, 0) as cul_superficie,
+	coalesce(
+        nullif(TRIM(hicr.cul_superficie_plantada_unidad::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_unidad,
+	coalesce(
+        nullif(TRIM(hicr.cul_forma_cultivar::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_asociacion,
+	'SIN REGISTRO' as cul_forma,
 	coalesce(hicr.cul_is_uso_fert_organico, false) as cul_ferti_orga,
 	coalesce(hicr.cul_is_uso_fert_quimico, false) as cul_ferti_quim,
 	coalesce(hicr.cul_is_control_plagas_organico, false) as cul_plag_orga,
 	coalesce(hicr.cul_is_control_plagas_quimico, false) as cul_plag_quim,
 	'OTRO' as cul_riego,
 	false as cul_rie_acceso,
-	null as cul_rie_fuente_agua,
-	null as cul_rie_sistema,
+	'SIN REGISTRO' as cul_rie_fuente_agua,
+	'SIN REGISTRO' as cul_rie_sistema,
 	'INFOCAMPO' as cul_fuente
 from
-	sc_infocampo_agricola.hom_infocampo_cultivo_renagro hicr ,
-	sc_infocampo.hom_infocampo_productor_renagro h
-where
+	sc_infocampo_agricola.hom_infocampo_cultivo_renagro hicr
+inner join sc_infocampo.hom_infocampo_productor_renagro h
+    on
 	hicr.per_identificacion = h.per_identificacion
-limit 1000</sql>
+limit 10</sql>
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
@@ -1542,37 +1636,61 @@ limit 1000</sql>
     </partitioning>
     <connection>bdc2</connection>
     <sql>select
-	p.per_identificacion as cul_numero_cedula,
-	coalesce(sc_renagro_mag.catalogo_descripcion(c.cul_nombre_cultivo), c.cul_otro_nombre_cultivo) as cul_nombre,
-	c.cul_superficie_plantada as cul_superficie,
-	c.cul_superficie_plantada_unidad as cul_unidad,
-	coalesce(sc_renagro_mag.catalogo_descripcion(c.cul_cultivo_asociado), c.cul_cultivo_asociado) as cul_asociacion,
-	coalesce(sc_renagro_mag.catalogo_descripcion(c.cul_forma_cultivar), c.cul_forma_cultivar) as cul_forma,
+	coalesce(nullif(TRIM(p.per_identificacion::varchar), ''), 'SIN REGISTRO') as cul_numero_cedula,
+	coalesce(
+        nullif(TRIM(sc_renagro_mag.catalogo_descripcion(c.cul_nombre_cultivo)::varchar), ''),
+        nullif(TRIM(c.cul_otro_nombre_cultivo::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_nombre,
+	coalesce(c.cul_superficie_plantada, 0) as cul_superficie,
+	coalesce(nullif(TRIM(c.cul_superficie_plantada_unidad::varchar), ''), 'SIN REGISTRO') as cul_unidad,
+	coalesce(
+        nullif(TRIM(sc_renagro_mag.catalogo_descripcion(c.cul_cultivo_asociado)::varchar), ''),
+        nullif(TRIM(c.cul_cultivo_asociado::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_asociacion,
+	coalesce(
+        nullif(TRIM(sc_renagro_mag.catalogo_descripcion(c.cul_forma_cultivar)::varchar), ''),
+        nullif(TRIM(c.cul_forma_cultivar::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_forma,
 	c.cul_is_uso_fert_organico as cul_ferti_orga,
 	c.cul_is_uso_fert_quimico as cul_ferti_quim,
 	c.cul_is_control_plagas_organico as cul_plag_orga,
 	c.cul_is_control_plagas_quimico as cul_plag_quim,
-	coalesce(sc_renagro_mag.catalogo_descripcion(c.cul_metodo_de_riego),c.cul_metodo_de_riego) as cul_riego,
+	coalesce(
+        nullif(TRIM(sc_renagro_mag.catalogo_descripcion(c.cul_metodo_de_riego)::varchar), ''),
+        nullif(TRIM(c.cul_metodo_de_riego::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_riego,
 	b.bol_is_acc_riego as cul_rie_acceso,
-	coalesce(sc_renagro_mag.catalogo_descripcion(b.bol_fuente_agua_riego), b.bol_fuente_agua_riego) as cul_rie_fuente_agua,
-	coalesce(sc_renagro_mag.catalogo_descripcion(b.bol_sistema_agua_riego), b.bol_sistema_agua_riego) as cul_rie_sistema,
+	coalesce(
+        nullif(TRIM(sc_renagro_mag.catalogo_descripcion(b.bol_fuente_agua_riego)::varchar), ''),
+        nullif(TRIM(b.bol_fuente_agua_riego::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_rie_fuente_agua,
+	coalesce(
+        nullif(TRIM(sc_renagro_mag.catalogo_descripcion(b.bol_sistema_agua_riego)::varchar), ''),
+        nullif(TRIM(b.bol_sistema_agua_riego::varchar), ''),
+        'SIN REGISTRO'
+    ) as cul_rie_sistema,
 	'RENAGRO' as cul_fuente
 from
 	sc_renagro_mag.personas p
-inner join sc_renagro_mag.boletas b on
+inner join sc_renagro_mag.boletas b
+    on
 	b.per_id = p.per_id
 inner join sc_renagro_mag.terrenos t
-        on
+    on
 	t.bol_id = b.bol_id
 	and (t.ter_eliminado is not true
 		or t.ter_eliminado is null)
 inner join sc_renagro_mag.cultivos c
-        on
+    on
 	c.ter_id = t.ter_id
 	and (c.cul_eliminado is not true
 		or c.cul_eliminado is null)
-limit 1000
-</sql>
+limit 10</sql>
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
@@ -1584,7 +1702,7 @@ limit 1000
         <type>String</type>
         <storagetype>normal</storagetype>
         <name>cul_numero_cedula</name>
-        <length>255</length>
+        <length>2147483647</length>
         <precision>-1</precision>
         <origin>sc_renagro_mag - cultivos</origin>
         <comments>cul_numero_cedula</comments>
@@ -1653,7 +1771,7 @@ limit 1000
         <type>String</type>
         <storagetype>normal</storagetype>
         <name>cul_unidad</name>
-        <length>255</length>
+        <length>2147483647</length>
         <precision>-1</precision>
         <origin>sc_renagro_mag - cultivos</origin>
         <comments>cul_unidad</comments>
@@ -1813,6 +1931,98 @@ limit 1000
       <value-meta>
         <type>String</type>
         <storagetype>normal</storagetype>
+        <name>cul_riego</name>
+        <length>2147483647</length>
+        <precision>-1</precision>
+        <origin>sc_renagro_mag - cultivos</origin>
+        <comments>cul_riego</comments>
+        <conversion_Mask/>
+        <decimal_symbol>,</decimal_symbol>
+        <grouping_symbol>.</grouping_symbol>
+        <currency_symbol/>
+        <trim_type>none</trim_type>
+        <case_insensitive>N</case_insensitive>
+        <collator_disabled>Y</collator_disabled>
+        <collator_strength>0</collator_strength>
+        <sort_descending>N</sort_descending>
+        <output_padding>N</output_padding>
+        <date_format_lenient>N</date_format_lenient>
+        <date_format_locale>es_EC</date_format_locale>
+        <date_format_timezone>America/Guayaquil</date_format_timezone>
+        <lenient_string_to_number>N</lenient_string_to_number>
+      </value-meta>
+      <value-meta>
+        <type>Boolean</type>
+        <storagetype>normal</storagetype>
+        <name>cul_rie_acceso</name>
+        <length>-1</length>
+        <precision>-1</precision>
+        <origin>sc_renagro_mag - cultivos</origin>
+        <comments>cul_rie_acceso</comments>
+        <conversion_Mask/>
+        <decimal_symbol>,</decimal_symbol>
+        <grouping_symbol>.</grouping_symbol>
+        <currency_symbol/>
+        <trim_type>none</trim_type>
+        <case_insensitive>N</case_insensitive>
+        <collator_disabled>Y</collator_disabled>
+        <collator_strength>0</collator_strength>
+        <sort_descending>N</sort_descending>
+        <output_padding>N</output_padding>
+        <date_format_lenient>N</date_format_lenient>
+        <date_format_locale>es_EC</date_format_locale>
+        <date_format_timezone>America/Guayaquil</date_format_timezone>
+        <lenient_string_to_number>N</lenient_string_to_number>
+      </value-meta>
+      <value-meta>
+        <type>String</type>
+        <storagetype>normal</storagetype>
+        <name>cul_rie_fuente_agua</name>
+        <length>2147483647</length>
+        <precision>-1</precision>
+        <origin>sc_renagro_mag - cultivos</origin>
+        <comments>cul_rie_fuente_agua</comments>
+        <conversion_Mask/>
+        <decimal_symbol>,</decimal_symbol>
+        <grouping_symbol>.</grouping_symbol>
+        <currency_symbol/>
+        <trim_type>none</trim_type>
+        <case_insensitive>N</case_insensitive>
+        <collator_disabled>Y</collator_disabled>
+        <collator_strength>0</collator_strength>
+        <sort_descending>N</sort_descending>
+        <output_padding>N</output_padding>
+        <date_format_lenient>N</date_format_lenient>
+        <date_format_locale>es_EC</date_format_locale>
+        <date_format_timezone>America/Guayaquil</date_format_timezone>
+        <lenient_string_to_number>N</lenient_string_to_number>
+      </value-meta>
+      <value-meta>
+        <type>String</type>
+        <storagetype>normal</storagetype>
+        <name>cul_rie_sistema</name>
+        <length>2147483647</length>
+        <precision>-1</precision>
+        <origin>sc_renagro_mag - cultivos</origin>
+        <comments>cul_rie_sistema</comments>
+        <conversion_Mask/>
+        <decimal_symbol>,</decimal_symbol>
+        <grouping_symbol>.</grouping_symbol>
+        <currency_symbol/>
+        <trim_type>none</trim_type>
+        <case_insensitive>N</case_insensitive>
+        <collator_disabled>Y</collator_disabled>
+        <collator_strength>0</collator_strength>
+        <sort_descending>N</sort_descending>
+        <output_padding>N</output_padding>
+        <date_format_lenient>N</date_format_lenient>
+        <date_format_locale>es_EC</date_format_locale>
+        <date_format_timezone>America/Guayaquil</date_format_timezone>
+        <lenient_string_to_number>N</lenient_string_to_number>
+      </value-meta>
+      <value-meta>
+        <type>String</type>
+        <storagetype>normal</storagetype>
         <name>cul_fuente</name>
         <length>2147483647</length>
         <precision>-1</precision>
@@ -1845,6 +2055,600 @@ limit 1000
     <GUI>
       <xloc>176</xloc>
       <yloc>80</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Get system info</name>
+    <type>SystemInfo</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <name>reg_fecha</name>
+        <type>system date (fixed)</type>
+      </field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>352</xloc>
+      <yloc>80</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Database lookup</name>
+    <type>DBLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>sc_interoperabilidad_dev-root</connection>
+    <cache>N</cache>
+    <cache_load_all>N</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>sc_interoperabilidad</schema>
+      <table>cultivos</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+      <key>
+        <name>cul_numero_cedula</name>
+        <field>cul_numero_cedula</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_nombre</name>
+        <field>cul_nombre</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_superficie</name>
+        <field>cul_superficie</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_unidad</name>
+        <field>cul_unidad</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_asociacion</name>
+        <field>cul_asociacion</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_forma</name>
+        <field>cul_forma</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_ferti_orga</name>
+        <field>cul_ferti_orga</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_ferti_quim</name>
+        <field>cul_ferti_quim</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_plag_orga</name>
+        <field>cul_plag_orga</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_plag_quim</name>
+        <field>cul_plag_quim</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_riego</name>
+        <field>cul_riego</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_rie_acceso</name>
+        <field>cul_rie_acceso</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_rie_fuente_agua</name>
+        <field>cul_rie_fuente_agua</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_rie_sistema</name>
+        <field>cul_rie_sistema</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_fuente</name>
+        <field>cul_fuente</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>cul_id</name>
+        <rename>cul_id</rename>
+        <default/>
+        <type>None</type>
+      </value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>496</xloc>
+      <yloc>80</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Filter rows</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <send_true_to>Table output</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>cul_id</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>624</xloc>
+      <yloc>80</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Get system info 2</name>
+    <type>SystemInfo</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <name>reg_fecha</name>
+        <type>system date (fixed)</type>
+      </field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>352</xloc>
+      <yloc>176</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Database lookup 2</name>
+    <type>DBLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>sc_interoperabilidad_dev-root</connection>
+    <cache>N</cache>
+    <cache_load_all>N</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>sc_interoperabilidad</schema>
+      <table>cultivos</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+      <key>
+        <name>cul_numero_cedula</name>
+        <field>cul_numero_cedula</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_nombre</name>
+        <field>cul_nombre</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_superficie</name>
+        <field>cul_superficie</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_unidad</name>
+        <field>cul_unidad</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_asociacion</name>
+        <field>cul_asociacion</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_forma</name>
+        <field>cul_forma</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_ferti_orga</name>
+        <field>cul_ferti_orga</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_ferti_quim</name>
+        <field>cul_ferti_quim</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_plag_orga</name>
+        <field>cul_plag_orga</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_plag_quim</name>
+        <field>cul_plag_quim</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_riego</name>
+        <field>cul_riego</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_rie_acceso</name>
+        <field>cul_rie_acceso</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_rie_fuente_agua</name>
+        <field>cul_rie_fuente_agua</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_rie_sistema</name>
+        <field>cul_rie_sistema</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_fuente</name>
+        <field>cul_fuente</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>cul_id</name>
+        <rename>cul_id</rename>
+        <default/>
+        <type>None</type>
+      </value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>496</xloc>
+      <yloc>176</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Filter rows 2</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <send_true_to>Table output 2</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>cul_id</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>624</xloc>
+      <yloc>176</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Get system info 3</name>
+    <type>SystemInfo</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <name>reg_fecha</name>
+        <type>system date (fixed)</type>
+      </field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>352</xloc>
+      <yloc>288</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Database lookup 3</name>
+    <type>DBLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>sc_interoperabilidad_dev-root</connection>
+    <cache>N</cache>
+    <cache_load_all>N</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>sc_interoperabilidad</schema>
+      <table>cultivos</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+      <key>
+        <name>cul_numero_cedula</name>
+        <field>cul_numero_cedula</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_nombre</name>
+        <field>cul_nombre</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_superficie</name>
+        <field>cul_superficie</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_unidad</name>
+        <field>cul_unidad</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_asociacion</name>
+        <field>cul_asociacion</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_forma</name>
+        <field>cul_forma</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_ferti_orga</name>
+        <field>cul_ferti_orga</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_ferti_quim</name>
+        <field>cul_ferti_quim</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_plag_orga</name>
+        <field>cul_plag_orga</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_plag_quim</name>
+        <field>cul_plag_quim</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_riego</name>
+        <field>cul_riego</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_rie_acceso</name>
+        <field>cul_rie_acceso</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_rie_fuente_agua</name>
+        <field>cul_rie_fuente_agua</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_rie_sistema</name>
+        <field>cul_rie_sistema</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>cul_fuente</name>
+        <field>cul_fuente</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>cul_id</name>
+        <rename>cul_id</rename>
+        <default/>
+        <type>None</type>
+      </value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>496</xloc>
+      <yloc>288</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Filter rows 3</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <send_true_to>Table output 2 2</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>cul_id</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>624</xloc>
+      <yloc>288</yloc>
       <draw>Y</draw>
     </GUI>
   </step>
