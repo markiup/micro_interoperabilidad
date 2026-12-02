@@ -26,10 +26,20 @@ export class CultivoService {
   ): Promise<CultivoEntity[] | []> {
     return this.cultivoRepository
       .createQueryBuilder('c')
-      .distinctOn(['c.cul_fuente'])
       .where('c.cul_numero_cedula = :identificacion', { identificacion })
       .andWhere('c.cul_fuente IN (:...fuentes)', {
         fuentes: FUENTES_INTER,
+      })
+      .andWhere((qb) => {
+        const subQuery = qb
+          .subQuery()
+          .select('MAX(c2.cul_reg_fecha)')
+          .from(CultivoEntity, 'c2')
+          .where('c2.cul_numero_cedula = c.cul_numero_cedula')
+          .andWhere('c2.cul_fuente = c.cul_fuente')
+          .getQuery();
+
+        return `c.cul_reg_fecha = ${subQuery}`;
       })
       .orderBy('c.cul_fuente', 'ASC')
       .addOrderBy('c.cul_reg_fecha', 'DESC')
